@@ -22,7 +22,8 @@ jobs:
   build-test:
     name: macOS ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    # Apple's notary service has taken up to 50 minutes on its own; package.sh waits up to an hour.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -78,14 +79,61 @@ jobs:
           go test -v -count=1 -tags desktop,production ./... 2>&1 | tee macos-tests.log
           go test -race -count=1 -tags desktop,production ./... 2>&1 | tee macos-race.log
           go vet -tags desktop,production ./...
+      - name: Import Developer ID certificate and notary key
+        # Pull requests from forks get no secrets; their builds stay ad-hoc signed.
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          if [ -z "$MACOS_CERT_P12" ]; then
+            echo "No signing secrets: packaging with ad-hoc signatures."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KC_PASS="$(openssl rand -base64 24)"
+          echo "::add-mask::$KC_PASS"
+          base64 --decode <<<"$MACOS_CERT_P12" > "$RUNNER_TEMP/devid.p12"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/devid.p12" -k "$KEYCHAIN" -f pkcs12 -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/devid.p12"
+          # Lets codesign use the key without a confirmation dialog, which would hang the job.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" \
+            | awk -v team="($APPLE_TEAM_ID)" 'index($0, "Developer ID Application:") && index($0, team) {print $2; exit}')"
+          [ -n "$IDENTITY" ] || { security find-identity -v -p codesigning "$KEYCHAIN"; echo "no Developer ID Application identity for team $APPLE_TEAM_ID" >&2; exit 1; }
+          echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          if [ -n "$APPLE_API_KEY_P8" ]; then
+            base64 --decode <<<"$APPLE_API_KEY_P8" > "$RUNNER_TEMP/notary-key.p8"
+            echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/notary-key.p8" >> "$GITHUB_ENV"
+          fi
       - name: Package and validate native downloads
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: bash build/package.sh macos '${{ matrix.arch }}'
+      - name: Remove signing keychain and notary key
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/notary-key.p8" "$RUNNER_TEMP/devid.p12"
       - name: Test extracted download and relocated app
         run: |
           mkdir -p "$RUNNER_TEMP/extracted beta" "$RUNNER_TEMP/Applications beta"
           ditto -x -k dist/braw-pack-*-macos-${{ matrix.arch }}.zip "$RUNNER_TEMP/extracted beta"
           stage=$(find "$RUNNER_TEMP/extracted beta" -mindepth 1 -maxdepth 1 -type d)
           bash build/macos/check.sh "$stage" '${{ matrix.arch }}'
+          # A notarized build must keep its stapled ticket through the final ZIP.
+          if [ -n "${MACOS_SIGN_IDENTITY:-}" ] && [ -n "${APPLE_API_KEY_PATH:-}" ]; then
+            xcrun stapler validate "$stage/braw-pack.app"
+            assessment="$(spctl --assess --type execute -vv "$stage/braw-pack.app" 2>&1)"
+            echo "$assessment"
+            grep -q 'source=Notarized Developer ID' <<<"$assessment"
+          fi
           mv "$stage/braw-pack.app" "$RUNNER_TEMP/Applications beta/"
           python3 build/macos/smoke.py "$RUNNER_TEMP/Applications beta/braw-pack.app"
       - name: Upload beta download

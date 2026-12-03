@@ -393,33 +393,89 @@ var (
 	stepsEstimate    = []step{{"estimate", 1}}
 )
 
+// Share of the second analysis pass, in the units of the steps above. Packing first analyses a
+// sample of frames, one in 16 of a long clip, and analyses every frame only when that sample
+// shows the clip needs colour scaling (see core.Pack); this is common on 12K clips. The GPU
+// shares were measured on a long clip, so decoding every frame is about 16 times the sampled
+// analysis there; the CPU shares were measured on a short clip, whose sample was every frame.
+const (
+	fullAnalyseGPU     = 3 * 16
+	fullAnalyseGPUSpot = 4 * 16
+	fullAnalyseCPU     = 1
+)
+
 // progress reports a job's stages as one fraction of the whole job.
 func (a *App) progress(path string, steps []step) core.Progress {
+	return a.progressWith(path, newStageMap(steps, 0))
+}
+
+func (a *App) progressWith(path string, m *stageMap) core.Progress {
 	var last time.Time
 	stage := ""
-	var sum float64
-	for _, st := range steps {
-		sum += st.weight
-	}
 	return func(s string, n, total int) {
+		// Every report is seen, so that the start of a second analysis pass is not missed.
+		f := m.fraction(s, n, total)
 		if s == stage && n != total && time.Since(last) < 200*time.Millisecond {
 			return
 		}
 		stage, last = s, time.Now()
-		if total < 1 {
-			total = 1
-		}
-		var before, weight float64
-		for _, st := range steps {
-			if st.name == s {
-				weight = st.weight
-				break
-			}
-			before += st.weight
-		}
-		f := (before + weight*float64(n)/float64(total)) / sum
 		runtime.EventsEmit(a.ctx, "progress", map[string]any{"path": path, "stage": s, "fraction": f})
 	}
+}
+
+// stageMap turns a stage's progress into a fraction of the whole job. When a second analysis pass
+// starts, the rest of the bar, from where it stands, is shared again with that pass first.
+type stageMap struct {
+	steps        []step
+	sum          float64
+	offset, span float64 // the steps share the bar from offset to offset+span
+	fullAnalyse  float64 // share of a second analysis pass; 0 = not expected
+	analysis     int     // 0 sampling, 1 sample finished, 2 analysing every frame
+	last         float64
+}
+
+func newStageMap(steps []step, fullAnalyse float64) *stageMap {
+	m := &stageMap{span: 1, fullAnalyse: fullAnalyse}
+	m.share(steps)
+	return m
+}
+
+func (m *stageMap) share(steps []step) {
+	m.steps, m.sum = steps, 0
+	for _, st := range steps {
+		m.sum += st.weight
+	}
+}
+
+func (m *stageMap) fraction(s string, n, total int) float64 {
+	if total < 1 {
+		total = 1
+	}
+	if s == "analyse" && m.fullAnalyse > 0 {
+		switch {
+		case m.analysis == 0 && n == total:
+			m.analysis = 1
+		case m.analysis == 1 && n < total:
+			m.analysis = 2
+			for i, st := range m.steps {
+				if st.name == s {
+					m.offset, m.span = m.last, 1-m.last
+					m.share(append([]step{{s, m.fullAnalyse}}, m.steps[i+1:]...))
+					break
+				}
+			}
+		}
+	}
+	var before, weight float64
+	for _, st := range m.steps {
+		if st.name == s {
+			weight = st.weight
+			break
+		}
+		before += st.weight
+	}
+	m.last = m.offset + m.span*(before+weight*float64(n)/float64(total))/m.sum
+	return m.last
 }
 
 // run processes paths one after another with fn and reports each outcome.
@@ -517,21 +573,21 @@ func (a *App) Compress(paths []string, s Settings) error {
 		if _, err := os.Stat(dst); err == nil && !s.Replace {
 			return done{Status: "skipped", Message: "Archive already exists", Output: dst}
 		}
-		steps := stepsPackGPU
+		steps, full := stepsPackGPU, float64(fullAnalyseGPU)
 		switch {
 		case s.Encoder == "x265" && s.CheckAll:
-			steps = stepsPackCPU
+			steps, full = stepsPackCPU, fullAnalyseCPU
 		case s.Encoder == "x265":
-			steps = stepsPackCPUSpot
+			steps, full = stepsPackCPUSpot, fullAnalyseCPU
 		case !s.CheckAll:
-			steps = stepsPackGPUSpot
+			steps, full = stepsPackGPUSpot, fullAnalyseGPUSpot
 		}
 		if s.LUT {
 			// Fitting the LUT takes about as long whatever the clip's length.
 			steps = append(append([]step{}, steps...), step{"lut", 15})
 		}
 		res, err := core.Pack(core.PackOptions{Ctx: ctx, Src: src, Dst: dst, Quality: s.Quality, Speed: s.Speed,
-			Encoder: s.Encoder, Intra: s.Intra, Layers: s.layers(), Verify: s.CheckAll, LUT: s.LUT, Replace: s.Replace, Progress: a.progress(src, steps)})
+			Encoder: s.Encoder, Intra: s.Intra, Layers: s.layers(), Verify: s.CheckAll, LUT: s.LUT, Replace: s.Replace, Progress: a.progressWith(src, newStageMap(steps, full))})
 		if err != nil {
 			return failure(err)
 		}

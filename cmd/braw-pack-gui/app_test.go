@@ -56,3 +56,33 @@ func TestShrinkTargetSuffix(t *testing.T) {
 		}
 	}
 }
+
+// A second analysis pass takes its share from the rest of the bar without moving it back.
+func TestStageMapFullAnalysis(t *testing.T) {
+	near := func(got, want float64) bool { return got > want-1e-9 && got < want+1e-9 }
+	m := newStageMap(stepsPackGPU, fullAnalyseGPU)
+	if f := m.fraction("analyse", 24, 24); !near(f, 0.03) {
+		t.Fatalf("end of the sample: %v", f)
+	}
+	// Every frame analysed: 48 shares out of 48+43+47+7 for the rest of the bar, from 3%.
+	rest := 0.97 / (48 + 43 + 47 + 7)
+	if f := m.fraction("analyse", 1, 384); !near(f, 0.03+rest*48/384) {
+		t.Fatalf("start of the full pass: %v", f)
+	}
+	if f := m.fraction("analyse", 384, 384); !near(f, 0.03+rest*48) {
+		t.Fatalf("end of the full pass: %v", f)
+	}
+	if f := m.fraction("encode", 192, 384); !near(f, 0.03+rest*(48+21.5)) {
+		t.Fatalf("half of the encoding: %v", f)
+	}
+	if f := m.fraction("finish", 1, 1); !near(f, 1) {
+		t.Fatalf("end: %v", f)
+	}
+
+	// Without a second pass the shares are as before.
+	m = newStageMap(stepsPackGPU, fullAnalyseGPU)
+	m.fraction("analyse", 24, 24)
+	if f := m.fraction("encode", 192, 384); !near(f, 0.03+0.215) {
+		t.Fatalf("encoding without a full pass: %v", f)
+	}
+}

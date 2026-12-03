@@ -25,11 +25,14 @@ For the CLI, keep the separate `braw-pack` and `ffmpeg` in the same folder.
 The adjacent `.zip.sha256` file is checked with `shasum -a 256 -c <filename>.zip.sha256`
 from the directory containing the versioned ZIP.
 
-These are experimental, ad-hoc-signed builds, without a Developer ID certificate or Apple
-notarization. Gatekeeper may warn that the developer cannot be verified or that the app
-is damaged. After downloading from this repository and verifying the checksum, try opening it,
-then use System Settings > Privacy & Security > Open Anyway if offered.
-For a trusted beta download that macOS still refuses, remove quarantine from this app only:
+Builds from this repository's workflow (pushes and its own pull requests) are signed with a
+Developer ID certificate and notarized by Apple: the app carries a stapled ticket, and the
+separate `braw-pack` and `ffmpeg` are notarized in the same submission, which Gatekeeper checks
+online. They open without a warning. The 0.2.0 beta release and builds from pull requests on forks
+(which get no signing secrets) are ad-hoc signed instead. Gatekeeper may warn that the developer
+cannot be verified or that the app is damaged. After downloading from this repository and verifying
+the checksum, try opening it, then use System Settings > Privacy & Security > Open Anyway if offered.
+For a trusted ad-hoc download that macOS still refuses, remove quarantine from this app only:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/braw-pack.app"
@@ -44,8 +47,14 @@ xattr -d com.apple.quarantine ./braw-pack ./ffmpeg
 ```
 
 The CLI command can report that no quarantine attribute exists if those files are already clear.
-Do not disable Gatekeeper globally. Production distribution would need Developer ID signing
-and notarization; no Apple signing credentials are used by this workflow.
+Do not disable Gatekeeper globally.
+
+Signing uses the repository secrets `MACOS_CERT_P12` (base64 `.p12` holding the Developer ID
+Application certificate, its key and Apple's Developer ID G2 intermediate), `MACOS_CERT_PASSWORD`,
+`APPLE_TEAM_ID`, and for notarization an App Store Connect API key: `APPLE_API_KEY_P8` (base64
+`.p8`), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`. The certificate is imported into a temporary
+keychain deleted at the end of the job. Locally, `MACOS_SIGN_IDENTITY` and `APPLE_API_KEY_PATH`,
+`APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID` do the same for `build/macos/package.sh`.
 
 ## Behavior on Mac
 
@@ -95,8 +104,11 @@ downloads. Each job builds checksummed FFmpeg 7.1.1 and static 12-bit x265 4.1 f
 then runs all Go packages with the production desktop tags, race detection and `go vet`.
 The exact source tarballs are uploaded beside the binary artifacts for GPL compliance.
 
-Packaging validates the plist, native architecture, ad-hoc signature and deployment target of
-every executable. `otool` rejects dependencies outside Apple's system libraries/frameworks.
+Packaging validates the plist, native architecture, signature and deployment target of
+every executable. A Developer ID build must show the Developer ID authority and hardened runtime
+on every executable, still pass `MallocLargeCache` and other `Malloc*` settings to the signed
+ffmpeg, and be accepted by the notary service; the app's stapled ticket is checked again after
+the final ZIP is extracted. `otool` rejects dependencies outside Apple's system libraries/frameworks.
 A three-frame 12-bit pattern is encoded losslessly and decoded through each shipped ffmpeg;
 all sample bytes must match. Core integration tests also exercise streaming CPU archive decode,
 tiled and two-layer archive decode, and malformed input handling.
