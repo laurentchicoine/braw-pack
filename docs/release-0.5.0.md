@@ -38,7 +38,7 @@ archive made on either kind of hardware decodes on the other.
   a 17K clip in under 12 minutes.
 - During development the macOS hardware encoder driver crashed the system twice,
   only on synthetic input braw-pack never produces. See
-  [the Mac beta instructions](macos-beta.md).
+  [the Mac beta instructions](macos.md).
 
 ## All platforms
 

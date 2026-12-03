@@ -39,7 +39,7 @@ the suffix. Archives are unchanged.
 Apple Silicon and Intel macOS downloads remain **beta**, targeting macOS 12 or
 newer. Manual interactive Mac testing of this release is pending. Builds use CPU
 encoding and ad-hoc signing without Apple notarization. See
-[the Mac beta instructions](macos-beta.md).
+[the Mac beta instructions](macos.md).
 
 ## Compatibility
 
