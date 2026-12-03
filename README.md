@@ -5,7 +5,7 @@ files, keeping ISO and white-balance control, highlight recovery, gyro data and 
 re-save a clip as a smaller `.braw`, as if the camera had recorded it at a stronger compression
 ratio.
 
-**Status: early, experimental.** Tested on Blackmagic Pocket Cinema Camera 4K clips recorded
+**Status: 1.0.** Tested on Blackmagic Pocket Cinema Camera 4K clips recorded
 at Q5 and Q3, and on URSA Cine 12K LF recordings in 12K (12:1), scaled 8K (5:1),
 and scaled 4K (4:1), a native URSA Cine 17K 65 Q3 sample, and Pyxis 6K (8:1) and Cinema Camera 6K
 (3:1) recordings (validation scope below). The archive is lossy: a rebuilt clip is
@@ -20,8 +20,22 @@ built-in web view's data on Windows, including the folders you saved to last. De
 you like. If the app sits somewhere it cannot write, it uses a temporary folder for that run and
 remembers nothing afterwards. (On Linux and macOS the web view keeps its data under your home folder.)
 
-1. Download the archive for your system from the
-   [Releases page](https://github.com/laurentchicoine/braw-pack/releases) and unpack it anywhere.
+**[Latest release (1.0.0)](https://github.com/laurentchicoine/braw-pack/releases/latest).** Pick the
+file for your computer:
+
+| Your computer | Download |
+|---|---|
+| Mac with Apple silicon (M1, M2, M3, M4, M5, and later) | [`braw-pack-1.0.0-macos-arm64.zip`](https://github.com/laurentchicoine/braw-pack/releases/download/v1.0.0/braw-pack-1.0.0-macos-arm64.zip) |
+| Mac with an Intel processor | [`braw-pack-1.0.0-macos-amd64.zip`](https://github.com/laurentchicoine/braw-pack/releases/download/v1.0.0/braw-pack-1.0.0-macos-amd64.zip) |
+| Windows 10 or 11 (64-bit) | [`braw-pack-1.0.0-windows-amd64.zip`](https://github.com/laurentchicoine/braw-pack/releases/download/v1.0.0/braw-pack-1.0.0-windows-amd64.zip) |
+| Linux (64-bit x86, glibc 2.38 or newer, e.g. Ubuntu 24.04) | [`braw-pack-1.0.0-linux-amd64.tar.gz`](https://github.com/laurentchicoine/braw-pack/releases/download/v1.0.0/braw-pack-1.0.0-linux-amd64.tar.gz) |
+
+Not sure which Mac you have? Open the Apple menu > **About This Mac**. If it lists a **Chip**
+(Apple M1 or later), take Apple silicon; if it lists a **Processor** (Intel), take Intel.
+Each download has a `.sha256` checksum beside it on the release page.
+
+1. Download the file for your computer from the table above (or the
+   [Releases page](https://github.com/laurentchicoine/braw-pack/releases)) and unpack it anywhere.
 2. Keep the files together. The folder holds the app (`braw-pack-gui`), the command-line tool
    (`braw-pack`) and its own small `ffmpeg`, which both programs look for beside themselves.
 3. Start `braw-pack-gui`, or use `braw-pack` from a terminal.
@@ -32,31 +46,29 @@ and `braw-pack-gui` in that same folder; keep the matching `ffmpeg` beside them.
 Ready-to-unpack builds are in `dist/` and include this README
 and the validation notes in `docs/`.
 
-**0.5.0:** uses Apple's hardware encoder on Apple Silicon Macs, and repairs clips whose
-camera dropped frames (for example on a slow SD card) when they are compressed.
-See [0.5.0 release notes](docs/release-0.5.0.md). macOS downloads remain **beta**.
+**1.0.0:** the first stable release. Mac downloads are no longer beta: they are signed and notarized by Apple, and
+the app's progress bar stays steady while a 12K clip is analysed.
+See [1.0.0 release notes](docs/release-1.0.0.md).
 
-**macOS beta:** Apple Silicon (M1 and later) and Intel builds target **macOS 12 Monterey or newer**.
-Native build artifacts are also available from
-[macOS beta Actions runs](https://github.com/laurentchicoine/braw-pack/actions/workflows/macos-beta.yml).
-For a release download, extract the versioned ZIP directly; for an Actions artifact, first extract
-its wrapper ZIP.
-Move `braw-pack.app` to Applications and open it. The app contains its own ffmpeg;
-the separate `braw-pack` and `ffmpeg` files are for terminal use and should stay together.
-These builds are ad-hoc signed, without Apple notarization, so Gatekeeper may block first launch.
-See [Mac beta setup and tester checklist](docs/macos-beta.md) for the exact opening steps and test scope.
+**macOS:** Apple Silicon (M1 and later) and Intel builds target **macOS 12 Monterey or newer**.
+Extract the versioned ZIP, move `braw-pack.app` to Applications and open it. The app contains
+its own ffmpeg; the separate `braw-pack` and `ffmpeg` files are for terminal use and should stay
+together. The downloads are signed with a Developer ID and notarized by Apple, so they open
+without a Gatekeeper warning. Native build artifacts are also available from
+[macOS Actions runs](https://github.com/laurentchicoine/braw-pack/actions/workflows/macos-beta.yml)
+(extract their wrapper ZIP first). See [docs/macos.md](docs/macos.md) for details and test scope.
 
 **Users do not need to install the Blackmagic RAW SDK.** Archive, rebuild,
 verification, estimates and smaller-BRAW compression work without Blackmagic's
 software. Only the optional Windows viewing-LUT feature needs the free
 Blackmagic RAW Player 6.0 runtime, as described below.
 
-| | Windows | Linux |
-|---|---|---|
-| Download | `braw-pack-<version>-windows-amd64.zip` | `braw-pack-<version>-linux-amd64.tar.gz` |
-| System | 64-bit Windows 10 or 11 | 64-bit, x86 |
-| App needs | Microsoft Edge WebView2 runtime (part of Windows 11 and of up-to-date Windows 10) | GTK 3 and WebKitGTK 4.1 (`libgtk-3-0`, `libwebkit2gtk-4.1-0` on Debian/Ubuntu) |
-| Command-line tool needs | nothing else | nothing else |
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Download | `braw-pack-<version>-windows-amd64.zip` | `braw-pack-<version>-linux-amd64.tar.gz` | `braw-pack-<version>-macos-arm64.zip` (Apple silicon) or `-macos-amd64.zip` (Intel) |
+| System | 64-bit Windows 10 or 11 | 64-bit, x86 | macOS 12 Monterey or newer |
+| App needs | Microsoft Edge WebView2 runtime (part of Windows 11 and of up-to-date Windows 10) | GTK 3 and WebKitGTK 4.1 (`libgtk-3-0`, `libwebkit2gtk-4.1-0` on Debian/Ubuntu) | nothing else |
+| Command-line tool needs | nothing else | nothing else | nothing else |
 
 ### Limitations
 
@@ -85,8 +97,8 @@ Blackmagic RAW Player 6.0 runtime, as described below.
   default to x265.
   Apple Silicon and Intel downloads are separate; older Macs must run macOS 12 or newer, and
   the hardware encoder is offered only where a startup test encode works. Viewing LUTs are not
-  supported on macOS. Automated native builds and startup checks run in GitHub Actions;
-  a complete interactive workflow and the minimum OS still need a tester. See [docs/macos-beta.md](docs/macos-beta.md).
+  supported on macOS. Automated native builds, signing, notarization and startup checks run in
+  GitHub Actions; macOS 12 itself has not been tried on a real Mac. See [docs/macos.md](docs/macos.md).
 - **Linux builds currently need a recent distribution** (system C library 2.38 or newer, for
   example Ubuntu 24.04), and GPU use on Linux has only been tried under WSL.
   The current Linux CLI passed a full 12K GPU archive/rebuild, scaled 4K/8K frame
@@ -125,8 +137,10 @@ Blackmagic RAW Player 6.0 runtime, as described below.
   12K. All 331 source frames pass byte-exact entropy rewriting, full-clip smaller-BRAW
   compression passes, and an eight-frame GPU archive/rebuild test passes with six tiles and
   two layers on an 8 GB card. Source, smaller-BRAW and archive-rebuilt samples also pass
-  independent image checks through SDK 6.0. Full-clip archive/rebuild and GUI use with this
-  footage have not been tested. See [docs/braw-v5-17k.md](docs/braw-v5-17k.md).
+  independent image checks through SDK 6.0. A full-clip GPU archive (all 331 frames, every
+  frame verified) passes on an 8 GB card; one earlier attempt failed its check while other work
+  shared the GPU and memory. Full-clip rebuild and GUI use with this footage have not been
+  tested. See [docs/braw-v5-17k.md](docs/braw-v5-17k.md).
 - **Pyxis 6K and Cinema Camera 6K:** these Bayer cameras also record Blackmagic RAW version 5,
   in a layout of their own (8x8 blocks at full size, four streams). `pack`, `unpack` including
   `-quant`, `verify`, `estimate` and `shrink` work; every frame of five sample clips (one of

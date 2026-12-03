@@ -21,7 +21,7 @@ import (
 )
 
 // Version is the tool version written into archives.
-const Version = "0.5.0"
+const Version = "1.0.0"
 
 // ArchiveSuffix is appended to the clip name for packed files.
 const ArchiveSuffix = ".braw.mkv"

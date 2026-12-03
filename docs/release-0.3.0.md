@@ -17,7 +17,7 @@ inspection. Keep original footage until the rebuilt output has been checked.
 Apple Silicon and Intel macOS downloads remain **beta**, targeting macOS 12 or
 newer. Manual interactive Mac testing of this release is pending. Builds use
 CPU encoding and ad-hoc signing without Apple notarization. See
-[the Mac beta instructions](macos-beta.md) for setup and validation scope.
+[the Mac beta instructions](macos.md) for setup and validation scope.
 
 ## Publication
 

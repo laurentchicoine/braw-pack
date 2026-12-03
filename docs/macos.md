@@ -1,21 +1,21 @@
-# macOS beta
+# braw-pack on macOS
 
 ## Downloads and compatibility
 
-The release is **0.2.0 beta**, covering RGBW camera support and the other branch changes as well
-as macOS. Download the matching ZIP from the
-[0.2.0 beta release](https://github.com/laurentchicoine/braw-pack/releases/tag/v0.2.0-beta.1).
-The earlier Mac-only prerelease was withdrawn.
-See [release notes and publication steps](release-0.2.0.md).
-Native build artifacts are also available from successful
-[macOS beta Actions runs](https://github.com/laurentchicoine/braw-pack/actions/workflows/macos-beta.yml)
-on `macos-beta`; Actions artifact downloads require GitHub sign-in. Published releases are fixed
-tagged snapshots; later branch commits do not change their downloads.
+Download the matching ZIP from the
+[latest release](https://github.com/laurentchicoine/braw-pack/releases/latest). Since 1.0.0 the
+Mac downloads are no longer beta. Native build artifacts are also available from successful
+[macOS Actions runs](https://github.com/laurentchicoine/braw-pack/actions/workflows/macos-beta.yml);
+Actions artifact downloads require GitHub sign-in. Published releases are fixed tagged snapshots;
+later commits do not change their downloads.
 
-| Artifact | Hardware | OS target |
-| --- | --- | --- |
-| `braw-pack-macos-arm64` | Apple Silicon, M1 and later | macOS 12 Monterey or newer |
-| `braw-pack-macos-amd64` | Intel 64-bit | macOS 12 Monterey or newer |
+| Your Mac | Release download | Actions artifact | OS target |
+| --- | --- | --- | --- |
+| Apple silicon (M1, M2, M3, M4, M5, and later) | `braw-pack-<version>-macos-arm64.zip` | `braw-pack-macos-arm64` | macOS 12 Monterey or newer |
+| Intel processor | `braw-pack-<version>-macos-amd64.zip` | `braw-pack-macos-amd64` | macOS 12 Monterey or newer |
+
+To check, open the Apple menu > **About This Mac**: a **Chip** line (Apple M1 or later) means
+Apple silicon, a **Processor** line (Intel) means Intel.
 
 Extract the versioned release ZIP directly. If using an Actions artifact instead, extract its
 wrapper ZIP first. The versioned ZIP preserves the app bundle and executable permissions.
@@ -28,8 +28,9 @@ from the directory containing the versioned ZIP.
 Builds from this repository's workflow (pushes and its own pull requests) are signed with a
 Developer ID certificate and notarized by Apple: the app carries a stapled ticket, and the
 separate `braw-pack` and `ffmpeg` are notarized in the same submission, which Gatekeeper checks
-online. They open without a warning. The 0.2.0 beta release and builds from pull requests on forks
-(which get no signing secrets) are ad-hoc signed instead. Gatekeeper may warn that the developer
+online. They open without a warning; release downloads are signed this way from 1.0.0. The 0.x
+beta releases and builds from pull requests on forks (which get no signing secrets) are ad-hoc
+signed instead. Gatekeeper may warn that the developer
 cannot be verified or that the app is damaged. After downloading from this repository and verifying
 the checksum, try opening it, then use System Settings > Privacy & Security > Open Anyway if offered.
 For a trusted ad-hoc download that macOS still refuses, remove quarantine from this app only:
@@ -125,7 +126,7 @@ can sample local footage via `BRAW_CPU_TEST_CLIP`, encode it through the same x2
 verify every sampled frame and rebuild canonical BRAW frames without uploading it.
 See the completed validation results at the end of this document.
 
-## Beta tester checklist
+## Tester checklist
 
 1. Report Mac model/chip, memory, macOS version and the artifact/run used. Confirm the matching
    architecture launches after moving the app to Applications, including any Gatekeeper steps needed.
@@ -153,7 +154,7 @@ can capture additional output:
 "/Applications/braw-pack.app/Contents/MacOS/braw-pack-gui" > ~/Desktop/braw-pack-startup.log 2>&1
 ```
 
-## Completed validation results
+## Validation history (0.2.0 beta, October 2026)
 
 Checked locally on Windows and Ubuntu 24.04 WSL2 on 20 October 2026:
 
@@ -198,4 +199,4 @@ The matching FFmpeg/x265 source archives and validation logs are available in th
 Local copies of the downloads, logs and sources are under `dist/macos-beta-downloads/`;
 the ready-to-send ZIPs are also directly in `dist/`.
 Interactive Mac workflows, actual Monterey execution and independent Mac SDK/Resolve image checks
-remain for the beta tester.
+remained for testers at the time; a signed 1.0 build has since packed 12K on an Apple Silicon Mac.
