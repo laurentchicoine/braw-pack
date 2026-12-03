@@ -22,7 +22,8 @@ jobs:
   build-test:
     name: macOS ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    # Apple's notary service has taken up to 50 minutes on its own; package.sh waits up to an hour.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
