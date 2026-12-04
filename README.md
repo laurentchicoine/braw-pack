@@ -34,11 +34,20 @@ Not sure which Mac you have? Open the Apple menu > **About This Mac**. If it lis
 (Apple M1 or later), take Apple silicon; if it lists a **Processor** (Intel), take Intel.
 Each download has a `.sha256` checksum beside it on the release page.
 
+**Windows and Linux**
+
 1. Download the file for your computer from the table above (or the
    [Releases page](https://github.com/laurentchicoine/braw-pack/releases)) and unpack it anywhere.
 2. Keep the files together. The folder holds the app (`braw-pack-gui`), the command-line tool
    (`braw-pack`) and its own small `ffmpeg`, which both programs look for beside themselves.
 3. Start `braw-pack-gui`, or use `braw-pack` from a terminal.
+
+**Mac**
+
+1. Download the Apple silicon or Intel ZIP from the table above and double-click it to extract it.
+2. Move `braw-pack.app` to Applications and open it. The app contains its own ffmpeg.
+3. For the command line, keep the separate `braw-pack` and `ffmpeg` from the same folder together
+   anywhere you like, and run `./braw-pack` from a terminal in that folder.
 
 The latest local Windows executables are in the main project folder:
 `braw-pack-gui.exe` and `braw-pack.exe`. The Linux executables are `braw-pack`
